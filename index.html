@@ -1684,16 +1684,20 @@ path.draw.on,line.draw.on,circle.draw.on,polyline.draw.on{stroke-dashoffset:0}
       <div>
         <h4>联系方式</h4>
         <ul>
-          <li>电话：<span class="tbd">待补充</span></li>
-          <li>邮箱：<span class="tbd">待补充</span></li>
-          <li>地址：<span class="tbd">待补充</span></li>
+          <li>邮箱：<a id="ctMail" href="#" style="color:#19D1C3">加载中…</a> <button type="button" class="mini" id="ctCopy">复制</button></li>
+          <li>电话：<span id="ctPhone" class="tbd">待补充</span></li>
+          <li>微信：<span id="ctWx" class="tbd">待补充</span></li>
           <li>工作时间：周一至周五 9:00–18:00</li>
         </ul>
         <form class="form" id="contactForm" autocomplete="off">
-          <input name="name" type="text" placeholder="怎么称呼您" aria-label="姓名">
-          <input name="phone" type="tel" placeholder="电话 / 微信" aria-label="联系方式">
-          <textarea name="msg" rows="2" placeholder="想了解或想合作的事" aria-label="留言"></textarea>
-          <button class="btn btn-gold btn-sm" type="submit" style="justify-self:start">提交留言</button>
+          <input name="name" type="text" placeholder="怎么称呼您" aria-label="姓名" required>
+          <input name="contact" type="text" placeholder="电话 / 微信 / 邮箱" aria-label="联系方式" required>
+          <textarea name="msg" rows="2" placeholder="想了解或想合作的事" aria-label="留言" required></textarea>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button class="btn btn-gold btn-sm" type="submit" style="justify-self:start" id="ctSubmit">提交留言</button>
+            <span id="ctState" style="font-size:11.5px;color:#7E93A6"></span>
+          </div>
+          <p style="font-size:11px;color:#5F7385;margin-top:2px">点提交会打开你的邮件程序，内容已填好；不方便用邮件就复制上面那个邮箱发给我们。1 个工作日内回复。</p>
         </form>
       </div>
       <div>
@@ -1891,6 +1895,9 @@ svg [data-at]{transform-box:fill-box;transform-origin:center}
  .pillar{padding:16px}
  .foot{gap:18px}
 }
+
+.foot .form button.mini{font-size:11px;padding:2px 8px;border-radius:6px;border:1px solid rgba(25,209,195,.35);color:#8FE6DE;background:none;margin-left:6px;vertical-align:1px}
+.foot .form button.mini:hover{background:rgba(25,209,195,.12)}
 
 /* --- 抽屉分组 --- */
 .drawer{overflow-y:auto}
@@ -2493,6 +2500,19 @@ const sb=$('#soundBtn');if(sb)sb.addEventListener('click',()=>{setTimeout(()=>{i
 document.addEventListener('click',e=>{if(!e.target.closest('#musicPanel')&&!e.target.closest('#musicBtn'))panel.classList.remove('open');});
 if(mState.playing){/* 需要用户手势，不自动播放 */}
 
+/* ---------- 联系方式与留言投递 ---------- */
+const CONTACT={email:'markgyzj@gmail.com',phone:'',wechat:'',subject:'官网留言'};
+(function initContact(){
+ const em=$('#ctMail'),tel=$('#ctPhone'),wx=$('#ctWx'),cp=$('#ctCopy');
+ if(em&&CONTACT.email){em.textContent=CONTACT.email;em.href='mailto:'+CONTACT.email+'?subject='+encodeURIComponent(CONTACT.subject);}
+ else if(em){em.textContent='待补充';em.removeAttribute('href');}
+ if(tel&&CONTACT.phone){tel.textContent=CONTACT.phone;tel.className='';tel.innerHTML='<a href="tel:'+CONTACT.phone+'" style="color:#19D1C3">'+CONTACT.phone+'</a>';}
+ if(wx&&CONTACT.wechat){wx.textContent=CONTACT.wechat;wx.className='';}
+ if(cp)cp.addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(CONTACT.email);toast('邮箱已复制');}catch(e){toast(CONTACT.email);}
+ });
+})();
+
 /* ---------- 站点索引（供搜索与对话） ---------- */
 let INDEX=[];
 function buildIndex(){
@@ -2720,7 +2740,20 @@ window.addEventListener('load',()=>{
  aiState.textContent=(CFG.provider==='local'||!CFG.key)?'站内检索模式':'已接入 · '+CFG.provider.toUpperCase();
  const y=$('#yr');if(y)y.textContent=new Date().getFullYear();
  const f=$('#contactForm');
- if(f)f.addEventListener('submit',e=>{e.preventDefault();toast('留言已记录在本地。正式提交需要后台接口，待配置后即可真正收到。');f.reset();});
+ if(f)f.addEventListener('submit',e=>{
+  e.preventDefault();
+  const btn=$('#ctSubmit'),st=$('#ctState');
+  const name=f.name.value.trim(),contact=f.contact.value.trim(),msg=f.msg.value.trim();
+  if(!name||!contact||!msg){if(st)st.textContent='三项都填一下';return;}
+  const body='姓名：'+name+'\n联系方式：'+contact+'\n\n'+msg;
+  const subj=CONTACT.subject+' · '+name;
+  const link='mailto:'+CONTACT.email+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body);
+  try{navigator.clipboard&&navigator.clipboard.writeText(body);}catch(_){}
+  if(st)st.textContent='正在打开你的邮件程序…';
+  window.location.href=link;
+  setTimeout(()=>{if(st)st.textContent='已打开邮件程序；没弹出来就把内容复制到 '+CONTACT.email;},900);
+  toast('已帮你写好邮件，点发送即可');
+ });
  if(location.hash==='#/admin')enterAdmin();
 });
 })();
